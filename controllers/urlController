@@ -1,0 +1,30 @@
+import Url from '../models/Url.js';
+import shortid from 'shortid';
+
+export const shortenUrl = async (req, res) => {
+    const { longUrl } = req.body;
+    if (!longUrl) return res.status(400).json({ message: 'Please provide a URL' });
+
+    try {
+        const shortCode = shortid.generate();
+        const newUrl = await Url.create({ original_url: longUrl, short_code: shortCode });
+        res.json({ shortUrl: `${process.env.BASE_URL}/${shortCode}` });
+    } catch (error) {
+        res.status(500).json({ message: 'Server error', error });
+    }
+};
+
+export const redirectUrl = async (req, res) => {
+    try {
+        const url = await Url.findOne({ short_code: req.params.shortcode });
+        if (url) {
+            url.clicks++;
+            await url.save();
+            return res.redirect(url.original_url);
+        } else {
+            res.status(404).json({ message: 'URL not found' });
+        }
+    } catch (error) {
+        res.status(500).json({ message: 'Server error', error });
+    }
+};
